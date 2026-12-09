@@ -1,32 +1,69 @@
-# சொல்ல மறந்த கதை · Solla Marantha Kadhai
+# 🌟 Dialogue Generator & Sentence Builder for Tamil Language Learning
 
-**Solla Marantha Kadhai** is a production-ready, full-stack Tamil AI learning platform built with Python Flask, Flask-SocketIO, Supabase PostgreSQL (with automatic local SQLite fallback), Google Gemini AI, gTTS, and a PWA frontend.
+> AI-Powered Tamil NLP Platform | Hackathon Project
 
-## Tech Stack
-- **Backend:** Python 3.10+, Flask 3.0, Flask-SocketIO, Gunicorn
-- **Frontend:** HTML5 (Jinja2), Vanilla CSS, Vanilla JavaScript, PWA (`manifest.json`, `sw.js`, IndexedDB)
-- **Database:** Supabase PostgreSQL (`pg8000`) with automatic SQLite fallback (`backend/tamil_nlp.db`)
-- **AI Engine:** Google Gemini REST API (`GEMINI_API_KEY`, default `gemini-2.5-flash`) with graceful degradation
-- **Voice & Speech:** gTTS (`ta`) with SHA-256 MP3 caching + Browser Web Speech API (`ta-IN`)
+## 📄 Abstract
 
-## Quick Start (Local Development)
-```powershell
-python -m venv backend\venv
-backend\venv\Scripts\python.exe -m pip install -r backend\requirements.txt
-copy .env.example backend\.env
-# Set GEMINI_API_KEY and optional DATABASE_URL in backend\.env
-backend\venv\Scripts\python.exe backend\app.py
+An AI-powered web application that helps students learn Tamil grammar interactively. Users input a noun, verb, tense, and gender — the system generates grammatically correct Tamil sentences and real-life dialogues instantly. Built with Python Flask, open-tamil NLP, SQLite, gTTS, and the Claude AI API.
+
+---
+
+## 💡 Why This Project?
+
+- Tamil grammar is complex — no interactive AI tool existed to teach it
+- Traditional learning is passive — this makes it active and practical
+- Tamil is a classical language that needs modern technology to survive
+- Real gap in the market — 80M+ Tamil speakers, zero tools like this
+
+---
+
+## ✨ Features
+
+- ✅ Tamil sentence & dialogue generator (statement, question, conversation)
+- ✅ Text-to-Speech — hear Tamil sentences spoken aloud
+- ✅ Voice input — speak words via microphone
+- ✅ AI sentence variations using Claude API
+- ✅ Grammar checker with AI correction
+- ✅ Vocabulary browser with search
+- ✅ Quiz engine with scoring
+- ✅ Points, badges & streak system
+- ✅ Save & review sentence history
+- ✅ Teacher dashboard & analytics
+- ✅ Mobile-installable (PWA)
+
+---
+
+## 🚀 How to Run
+
+```bash
+# 1. Unzip the project
+unzip Solla_marandha_kadhai.zip
+cd Solla_marandha_kadhai/backend
+
+# 2. Create and activate virtual environment
+python -m venv venv
+venv\Scripts\activate        # Windows
+
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# 4. Create the database (run once)
+python init_db.py
+
+# 5. Start the server
+python app.py
 ```
-Open `http://127.0.0.1:5000`.
 
-## Running Tests
-```powershell
-backend\venv\Scripts\python.exe -m pytest tests -v
-```
+Open browser → **http://localhost:5000**
 
-## Production Deployment (Render)
-- **Build Command:** `pip install -r requirements.txt`
-- **Start Command:** `gunicorn --chdir backend --worker-class gthread --threads 4 -w 1 app:app`
-- **Environment Variables:** `SECRET_KEY`, `DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `ALLOWED_ORIGINS`
+> ⚠️ Requires Python 3.10+. Use Google Chrome for voice features.
 
-See [FINAL_SUMMARY.md](FINAL_SUMMARY.md) for the complete architecture, tech stack, and Phase 1–7 overview.
+---
+
+## 🛠️ Tech Stack
+
+`Python` `Flask` `open-tamil` `SQLite` `gTTS` `Web Speech API` `HTML/CSS/JS`
+
+---
+
+*Tamil preserved through technology 🌺*
