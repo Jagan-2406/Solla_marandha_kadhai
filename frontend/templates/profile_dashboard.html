@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}கற்றல் சுயவிவரம் | Profile Dashboard{% endblock %}
+{% block header_title %}கற்றல் கட்டுப்பாட்டு மையம்{% endblock %}
+{% block header_subtitle %}AI Learner Profile, Path, Heatmap & Predictions{% endblock %}
+{% block content %}
+<main style="display:flex;flex-direction:column;gap:20px;">
+  <section class="panel" style="padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;">
+    <div class="note-card" style="margin:0;"><small>Points</small><h2 id="stat-points">0</h2></div>
+    <div class="note-card" style="margin:0;"><small>Streak</small><h2 id="stat-streak">0 days</h2></div>
+    <div class="note-card" style="margin:0;"><small>Skill Level</small><h2 id="prof-level">beginner</h2></div>
+    <div class="note-card" style="margin:0;"><small>Avg Accuracy</small><h2 id="stat-acc">0%</h2></div>
+    <div class="note-card" style="margin:0;"><small>Today Goal</small><h2 id="goal-summary">0 / 50 XP</h2></div>
+  </section>
+
+  <section class="main-grid">
+    <div class="panel" style="padding:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>AI Learner Profile</h3>
+        <button type="button" class="secondary-btn" onclick="rebuildProfile()">Rebuild Profile</button>
+      </div>
+      <p id="prof-weakness" style="margin-top:10px;color:var(--text-secondary);"></p>
+      <div id="rec-box" class="note-card" style="margin-top:12px;">Loading recommendation...</div>
+      <div id="pred-box" class="note-card" style="margin-top:12px;">Loading prediction...</div>
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+        <a href="/learning_path" class="secondary-btn">Learning Path</a>
+        <a href="/heatmap" class="secondary-btn">365-Day Heatmap</a>
+        <a href="/daily_goals" class="secondary-btn">Daily Goals</a>
+        <a href="/revision" class="secondary-btn">SM-2 Revision</a>
+      </div>
+    </div>
+
+    <div class="panel" style="padding:20px;">
+      <h3>Leaderboard</h3>
+      <div id="leaderboard-box" style="margin-top:10px;">Loading...</div>
+      <h3 style="margin-top:18px;">Earned Badges</h3>
+      <div id="badges-box" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"></div>
+    </div>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadProfileDashboard() {
+  const [dashRes, profRes, goalRes, recRes, predRes, lbRes] = await Promise.all([
+    fetch('/api/dashboard'),
+    fetch('/api/profile'),
+    fetch('/api/goals/today'),
+    fetch('/api/recommend'),
+    fetch('/api/predict'),
+    fetch('/api/leaderboard'),
+  ]);
+  const dash = await dashRes.json();
+  const prof = await profRes.json();
+  const goal = await goalRes.json();
+  const rec = await recRes.json();
+  const pred = await predRes.json();
+  const lb = await lbRes.json();
+
+  document.getElementById('stat-points').textContent = dash.total_points || 0;
+  document.getElementById('stat-streak').textContent = `${dash.streak_days || 0} days`;
+  document.getElementById('stat-acc').textContent = `${dash.avg_score || 0}%`;
+  document.getElementById('prof-level').textContent = prof.skill_level || 'beginner';
+  document.getElementById('prof-weakness').textContent = prof.dominant_weakness || '';
+  document.getElementById('goal-summary').textContent = `${goal.earned_xp || 0} / ${goal.target_xp || 50} XP`;
+
+  document.getElementById('rec-box').innerHTML = `<strong>Next Recommended:</strong> <a href="${escapeHtml(rec.route || '/')}" style="color:var(--accent-color);">${escapeHtml(rec.title)}</a><br><small>${escapeHtml(rec.reason)}</small>`;
+  document.getElementById('pred-box').innerHTML = pred.next_badge
+    ? `<strong>Next Badge:</strong> ${escapeHtml(pred.next_badge.icon)} ${escapeHtml(pred.next_badge.name)} (~${Number(pred.next_badge.estimated_days)} day(s))`
+    : 'All current badges earned!';
+
+  document.getElementById('leaderboard-box').innerHTML = lb.map((u, i) => `
+    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--panel-border);">
+      <span>#${i + 1} ${escapeHtml(u.username)}</span>
+      <strong>${Number(u.total_points)} pts</strong>
+    </div>
+  `).join('');
+
+  document.getElementById('badges-box').innerHTML = (dash.badges || []).length
+    ? dash.badges.map(b => `<span class="vocab-category-badge">${escapeHtml(b.icon)} ${escapeHtml(b.name)}</span>`).join('')
+    : '<small style="color:var(--text-secondary);">No badges earned yet.</small>';
+}
+
+async function rebuildProfile() {
+  await fetch('/api/profile/build', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  setTimeout(loadProfileDashboard, 400);
+}
+document.addEventListener('DOMContentLoaded', loadProfileDashboard);
+</script>
+{% endblock %}

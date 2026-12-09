@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}தமிழ் இலக்கியம் | Literature Explorer{% endblock %}
+{% block header_title %}தமிழ் இலக்கியம்{% endblock %}
+{% block header_subtitle %}Verified Classical Tamil Corpus{% endblock %}
+{% block content %}
+<main class="main-grid">
+  <section class="panel" style="padding:24px;">
+    <select id="lit-filter" onchange="loadLitList()" style="margin-bottom:14px;">
+      <option value="all">All Collections</option>
+      <option value="thirukkural">Thirukkural</option>
+      <option value="sangam">Sangam Poems</option>
+      <option value="proverb">Tamil Proverbs</option>
+    </select>
+    <div id="lit-list" style="display:flex;flex-direction:column;gap:10px;">Loading...</div>
+  </section>
+  <section class="panel" style="padding:24px;">
+    <div id="lit-detail">Select a literary item to view meaning and grammar notes.</div>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadLitList() {
+  const col = document.getElementById('lit-filter').value;
+  const res = await fetch(`/api/literature?collection=${encodeURIComponent(col)}`);
+  const items = await res.json();
+  document.getElementById('lit-list').innerHTML = items.map(i => `
+    <div class="note-card" style="cursor:pointer;margin:0;" onclick="analyseLit(${Number(i.id)})">
+      <strong>${escapeHtml(i.collection.toUpperCase())} · ${escapeHtml(i.reference)}</strong>
+      <p class="tamil-text" style="margin-top:6px;">${escapeHtml(i.original)}</p>
+    </div>
+  `).join('');
+}
+async function analyseLit(id) {
+  const res = await fetch('/api/literature/analyse', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id }),
+  });
+  const d = await res.json();
+  document.getElementById('lit-detail').innerHTML = `
+    <span class="vocab-category-badge">${escapeHtml(d.collection)} · ${escapeHtml(d.reference)}</span>
+    <p class="tamil-text" style="font-size:1.3rem;margin:14px 0;white-space:pre-line;">${escapeHtml(d.original)}</p>
+    <button type="button" class="secondary-btn" onclick="speakTamil('${escapeHtml(d.original).replace(/\n/g, ' ')}', this)">🔊 Listen</button>
+    <div class="note-card" style="margin-top:14px;"><strong>Meaning:</strong><p>${escapeHtml(d.meaning)}</p></div>
+    <div class="note-card" style="margin-top:10px;"><strong>Grammar Notes:</strong><p>${escapeHtml(d.grammar_notes || '')}</p><small style="color:var(--text-secondary);">Source: ${escapeHtml(d.source_attribution || '')}</small></div>
+  `;
+}
+document.addEventListener('DOMContentLoaded', loadLitList);
+</script>
+{% endblock %}

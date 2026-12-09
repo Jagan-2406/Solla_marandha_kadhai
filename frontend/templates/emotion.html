@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}உணர்வு நிலை | Emotion-Aware Tamil{% endblock %}
+{% block header_title %}உணர்வு நிலை தமிழ்{% endblock %}
+{% block header_subtitle %}Transform Tamil Across 6 Social Registers{% endblock %}
+{% block content %}
+<main class="panel" style="padding:24px;">
+  <div class="form-group">
+    <label for="emo-sentence">Tamil Sentence</label>
+    <input type="text" id="emo-sentence" class="tamil-text" value="இங்கே வா">
+  </div>
+  <div class="form-group">
+    <label for="emo-register">Target Register</label>
+    <select id="emo-register">
+      <option value="formal">Formal (உயர்திணை)</option>
+      <option value="friendly">Friendly (நட்பு)</option>
+      <option value="respectful">Respectful (மரியாதை)</option>
+      <option value="angry">Angry (கோபம்)</option>
+      <option value="village">Village Tamil (கிராமம்)</option>
+      <option value="slang">Chennai Slang</option>
+    </select>
+  </div>
+  <button type="button" class="primary-btn" onclick="transformEmotion()">Transform</button>
+  <div id="emo-out" class="note-card hidden" style="margin-top:16px;font-size:1.2rem;"></div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+async function transformEmotion() {
+  const sentence = document.getElementById('emo-sentence').value.trim();
+  const register = document.getElementById('emo-register').value;
+  const out = document.getElementById('emo-out');
+  out.classList.remove('hidden');
+  const res = await fetch('/api/emotion/transform', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sentence, register }),
+  });
+  const data = await res.json();
+  out.textContent = data.ai_available ? data.transformed : (data.message || 'AI not configured.');
+}
+</script>
+{% endblock %}

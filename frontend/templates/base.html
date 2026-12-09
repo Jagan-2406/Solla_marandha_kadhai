@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}சொல்ல மறந்த கதை | Solla Marantha Kadhai{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+Tamil:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#1b1c2d">
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="dark-mode">
+  <div class="background-decor">
+    <div class="glow-sphere sphere-1"></div>
+    <div class="glow-sphere sphere-2"></div>
+  </div>
+
+  <div class="app-container">
+    <header class="app-header">
+      <div class="logo-area">
+        <span class="logo-badge">NLP</span>
+        <div class="title-meta">
+          <h1>{% block header_title %}சொல்ல மறந்த கதை{% endblock %}</h1>
+          <p>{% block header_subtitle %}Tamil AI Learning Platform{% endblock %}</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <nav class="app-nav" aria-label="Primary Navigation">
+          <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">Home</a>
+          <a href="/vocabulary" class="nav-link {% if request.path == '/vocabulary' %}active{% endif %}">Vocabulary</a>
+          <a href="/dialogues" class="nav-link {% if request.path == '/dialogues' %}active{% endif %}">Dialogues</a>
+          <a href="/quiz" class="nav-link {% if request.path == '/quiz' %}active{% endif %}">Quiz</a>
+          <a href="/grammar" class="nav-link {% if request.path == '/grammar' %}active{% endif %}">Grammar</a>
+          <a href="/saved" class="nav-link {% if request.path == '/saved' %}active{% endif %}">Saved</a>
+          <a href="/chatbot" class="nav-link {% if request.path == '/chatbot' %}active{% endif %}">AI Tutor</a>
+          <a href="/story" class="nav-link {% if request.path == '/story' %}active{% endif %}">Story</a>
+          <a href="/conversation" class="nav-link {% if request.path == '/conversation' %}active{% endif %}">Simulate</a>
+          <a href="/pronunciation" class="nav-link {% if request.path == '/pronunciation' %}active{% endif %}">Coach</a>
+          <a href="/writing" class="nav-link {% if request.path == '/writing' %}active{% endif %}">Writing</a>
+          <a href="/debate" class="nav-link {% if request.path == '/debate' %}active{% endif %}">Debate</a>
+          <a href="/literature" class="nav-link {% if request.path == '/literature' %}active{% endif %}">Literature</a>
+          <a href="/emotion" class="nav-link {% if request.path == '/emotion' %}active{% endif %}">Emotion</a>
+          <a href="/avatar" class="nav-link {% if request.path == '/avatar' %}active{% endif %}">Avatar</a>
+          <a href="/battle" class="nav-link {% if request.path == '/battle' %}active{% endif %}">Battle</a>
+          <a href="/revision" class="nav-link {% if request.path == '/revision' %}active{% endif %}">Revision</a>
+          <a href="/profile_dashboard" class="nav-link {% if request.path in ['/profile_dashboard', '/dashboard', '/learning_path', '/heatmap', '/daily_goals'] %}active{% endif %}">Profile</a>
+          <a href="/teacher" class="nav-link {% if request.path == '/teacher' %}active{% endif %}">Teacher</a>
+          {% if current_user and current_user.username != 'guest_user' %}
+            <button type="button" class="nav-link" onclick="logoutUser()" style="background:none;border:none;cursor:pointer;">Logout ({{ current_user.username }})</button>
+          {% else %}
+            <a href="/login" class="nav-link {% if request.path == '/login' %}active{% endif %}">Login</a>
+          {% endif %}
+        </nav>
+        <span id="offline-status-badge" style="font-size:0.75rem;font-weight:600;padding:4px 8px;border-radius:999px;border:1px solid var(--panel-border);">Online</span>
+        <button id="theme-toggle" class="icon-btn" title="Toggle Theme" aria-label="Toggle Theme">
+          <svg class="sun-icon" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+          <svg class="moon-icon" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    {% block content %}{% endblock %}
+
+    <footer class="app-footer">
+      <p>&copy; 2026 சொல்ல மறந்த கதை (Solla Marantha Kadhai) | Tamil AI Learning Platform</p>
+    </footer>
+  </div>
+
+  <script src="/static/js/app_common.js"></script>
+  <script src="/static/js/offline_ai.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

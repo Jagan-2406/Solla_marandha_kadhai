@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}உச்சரிப்பு பயிற்சி | Pronunciation Coach{% endblock %}
+{% block header_title %}உச்சரிப்பு பயிற்சி{% endblock %}
+{% block header_subtitle %}Web Speech API (ta-IN) Pronunciation Coach{% endblock %}
+{% block content %}
+<main class="panel" style="padding:24px;">
+  <div class="form-group">
+    <label for="pron-target">Target Tamil Sentence</label>
+    <input type="text" id="pron-target" class="tamil-text" value="நான் தமிழ் படிக்கிறேன்">
+  </div>
+  <div class="form-group">
+    <label for="pron-spoken">Spoken Transcript (via Microphone or typed)</label>
+    <input type="text" id="pron-spoken" class="tamil-text" placeholder="Click Record or type what you spoke">
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <button type="button" class="secondary-btn" onclick="speakTamil(document.getElementById('pron-target').value, this)">🔊 Listen Reference</button>
+    <button type="button" class="secondary-btn" onclick="recordTamil()">🎤 Record (ta-IN)</button>
+    <button type="button" class="primary-btn" onclick="evaluatePronunciation()">Evaluate</button>
+  </div>
+  <div id="pron-result" class="note-card hidden" style="margin-top:16px;"></div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+function recordTamil() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    alert('Web Speech API not supported in this browser. Type your spoken text in the box.');
+    return;
+  }
+  const rec = new SR();
+  rec.lang = 'ta-IN';
+  rec.onresult = (e) => {
+    document.getElementById('pron-spoken').value = e.results[0][0].transcript;
+  };
+  rec.onerror = () => alert('Microphone permission denied or unavailable.');
+  rec.start();
+}
+async function evaluatePronunciation() {
+  const target_sentence = document.getElementById('pron-target').value.trim();
+  const spoken_transcript = document.getElementById('pron-spoken').value.trim();
+  const out = document.getElementById('pron-result');
+  out.classList.remove('hidden');
+  const res = await fetch('/api/pronunciation/evaluate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ target_sentence, spoken_transcript }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    out.textContent = data.error || 'Evaluation failed.';
+    return;
+  }
+  const chips = (data.feedback || []).map(f =>
+    `<span style="padding:4px 8px;border-radius:6px;margin-right:6px;background:${f.correct ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'};color:${f.correct ? '#10b981' : '#ef4444'};">${escapeHtml(f.syllable)}</span>`
+  ).join('');
+  out.innerHTML = `<strong>Score: ${Number(data.score)}/100</strong><div style="margin-top:10px;">${chips}</div>`;
+}
+</script>
+{% endblock %}

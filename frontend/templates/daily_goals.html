@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}தினசரி இலக்கு | Daily Goals{% endblock %}
+{% block header_title %}தினசரி இலக்கு{% endblock %}
+{% block header_subtitle %}Daily XP Goal & Weekly Revision Schedule{% endblock %}
+{% block content %}
+<main class="main-grid">
+  <section class="panel" style="padding:24px;">
+    <h2>Today's Goal</h2>
+    <p id="goal-status" style="font-size:1.3rem;margin:12px 0;">0 / 50 XP</p>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <input type="number" id="new-target" value="50" min="10" max="500" style="width:100px;">
+      <button type="button" class="primary-btn" onclick="updateTarget()">Set Target XP</button>
+    </div>
+  </section>
+
+  <section class="panel" style="padding:24px;">
+    <h2>7-Day Revision Schedule</h2>
+    <div id="sched-list" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">Loading...</div>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadGoalsAndSchedule() {
+  const [gRes, sRes] = await Promise.all([fetch('/api/goals/today'), fetch('/api/schedule')]);
+  const g = await gRes.json();
+  const sched = await sRes.json();
+  document.getElementById('goal-status').textContent = `${g.earned_xp} / ${g.target_xp} XP ${g.completed ? '🎉 Completed' : ''}`;
+  document.getElementById('new-target').value = g.target_xp;
+  document.getElementById('sched-list').innerHTML = sched.map(d => `
+    <div class="note-card" style="margin:0;display:flex;justify-content:space-between;">
+      <span>${escapeHtml(d.date)}</span>
+      <strong>${Number(d.count)} card(s) due</strong>
+    </div>
+  `).join('');
+}
+async function updateTarget() {
+  const target_xp = Number(document.getElementById('new-target').value || 50);
+  await fetch('/api/goals/update', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ target_xp }),
+  });
+  loadGoalsAndSchedule();
+}
+document.addEventListener('DOMContentLoaded', loadGoalsAndSchedule);
+</script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}சொற்களஞ்சியம் | Vocabulary Browser{% endblock %}
+{% block header_title %}சொற்களஞ்சியம்{% endblock %}
+{% block header_subtitle %}Tamil Vocabulary Browser{% endblock %}
+{% block content %}
+<main class="panel" style="padding:24px;">
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+    <input type="text" id="vocab-search" placeholder="Search Tamil or English..." style="flex:1;min-width:220px;" oninput="loadVocab()">
+    <select id="vocab-category" onchange="loadVocab()">
+      <option value="all">All Categories</option>
+      <option value="noun">Nouns (பெயர்ச்சொல்)</option>
+      <option value="verb">Verbs (வினைச்சொல்)</option>
+    </select>
+  </div>
+  <div id="vocab-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;">Loading...</div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadVocab() {
+  const q = document.getElementById('vocab-search').value.trim();
+  const cat = document.getElementById('vocab-category').value;
+  const grid = document.getElementById('vocab-grid');
+  try {
+    const res = await fetch(`/api/vocabulary?search=${encodeURIComponent(q)}&category=${encodeURIComponent(cat)}`);
+    const items = await res.json();
+    if (!items.length) {
+      grid.innerHTML = '<p style="color:var(--text-secondary);">No matching words found.</p>';
+      return;
+    }
+    grid.innerHTML = items.map(v => `
+      <div class="note-card" style="margin:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong class="tamil-text" style="font-size:1.2rem;">${escapeHtml(v.tamil_word)}</strong>
+          <span class="vocab-category-badge">${escapeHtml(v.category)}</span>
+        </div>
+        <p style="margin:6px 0;color:var(--accent-color);font-weight:500;">${escapeHtml(v.english_meaning)}</p>
+        ${v.example_sentence ? `<small class="tamil-text" style="display:block;color:var(--text-secondary);">${escapeHtml(v.example_sentence)}</small>` : ''}
+        <button type="button" class="secondary-btn" style="margin-top:8px;padding:4px 10px;font-size:0.8rem;" onclick="speakTamil('${escapeHtml(v.tamil_word)}', this)">🔊 Listen</button>
+      </div>
+    `).join('');
+  } catch {
+    if (window.OfflineTamilAI) {
+      const b = await window.OfflineTamilAI.getCachedBundle();
+      if (b && b.vocabulary) {
+        grid.innerHTML = b.vocabulary.map(v => `<div class="note-card"><strong>${escapeHtml(v.tamil_word)}</strong> — ${escapeHtml(v.english_meaning)}</div>`).join('');
+        return;
+      }
+    }
+    grid.textContent = 'Failed to load vocabulary.';
+  }
+}
+document.addEventListener('DOMContentLoaded', loadVocab);
+</script>
+{% endblock %}

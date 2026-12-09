@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}இலக்கண சரிபார்ப்பு | Tamil Grammar Checker{% endblock %}
+{% block header_title %}இலக்கண சரிபார்ப்பு{% endblock %}
+{% block header_subtitle %}AI & Rule-Based Grammar Checker{% endblock %}
+{% block content %}
+<main class="panel" style="padding:24px;">
+  <label for="grammar-input">Enter Tamil text to check:</label>
+  <textarea id="grammar-input" rows="4" class="tamil-text" style="width:100%;margin-top:8px;" placeholder="நான் பால் குடிக்கிறேன்"></textarea>
+  <div style="display:flex;gap:10px;margin-top:12px;">
+    <button type="button" class="primary-btn" onclick="checkGrammar()">Check Grammar</button>
+  </div>
+  <div id="grammar-output" class="note-card hidden" style="margin-top:16px;white-space:pre-line;"></div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+async function checkGrammar() {
+  const text = document.getElementById('grammar-input').value.trim();
+  const out = document.getElementById('grammar-output');
+  out.classList.remove('hidden');
+
+  if (!navigator.onLine && window.OfflineTamilAI) {
+    const r = window.OfflineTamilAI.offlineRuleCheck(text);
+    out.textContent = `ORIGINAL: ${r.original}\nEXPLANATION: ${r.explanation}`;
+    return;
+  }
+
+  out.textContent = 'Checking...';
+  const res = await fetch('/check_grammar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  const data = await res.json();
+  if (!data.ai_available) {
+    out.textContent = data.message || 'AI not configured.';
+    return;
+  }
+  out.textContent = data.result;
+}
+</script>
+{% endblock %}

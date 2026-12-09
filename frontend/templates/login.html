@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}உள்நுழைவு | Login{% endblock %}
+{% block header_title %}உள்நுழைவு{% endblock %}
+{% block header_subtitle %}Learner & Teacher Login{% endblock %}
+{% block content %}
+<main class="panel" style="max-width:460px;margin:20px auto;padding:28px;">
+  <h2>Sign In</h2>
+  <p style="color:var(--text-secondary);font-size:0.85rem;margin:8px 0 16px;">Demo account: <code>demo_learner</code> / <code>demo1234</code></p>
+  <div class="form-group">
+    <label for="login-user">Username or Email</label>
+    <input type="text" id="login-user" value="demo_learner">
+  </div>
+  <div class="form-group">
+    <label for="login-pass">Password</label>
+    <input type="password" id="login-pass" value="demo1234">
+  </div>
+  <div id="login-error" style="color:#ef4444;margin-bottom:10px;"></div>
+  <button type="button" class="primary-btn" onclick="doLogin()" style="width:100%;">Login</button>
+  <p style="margin-top:14px;text-align:center;font-size:0.9rem;">No account? <a href="/register" style="color:var(--accent-color);">Register</a></p>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+async function doLogin() {
+  const username = document.getElementById('login-user').value.trim();
+  const password = document.getElementById('login-pass').value;
+  const err = document.getElementById('login-error');
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    err.textContent = data.error || 'Login failed.';
+    return;
+  }
+  window.location.href = '/profile_dashboard';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}விவாத மேடை | AI Debate Mode{% endblock %}
+{% block header_title %}AI விவாத மேடை{% endblock %}
+{% block header_subtitle %}Debate in Tamil Against AI{% endblock %}
+{% block content %}
+<main class="panel" style="padding:24px;">
+  <div class="form-group">
+    <label for="debate-topic">Debate Topic</label>
+    <input type="text" id="debate-topic" value="Is technology good for Tamil language growth?">
+  </div>
+  <div class="form-group">
+    <label for="debate-arg">Your Tamil Argument</label>
+    <textarea id="debate-arg" rows="3" class="tamil-text" style="width:100%;" placeholder="தொழில்நுட்பம் தமிழ் வளர்ச்சிக்கு உதவுகிறது."></textarea>
+  </div>
+  <button type="button" class="primary-btn" onclick="submitDebateTurn()">Submit Argument</button>
+  <div id="debate-log" style="margin-top:16px;display:flex;flex-direction:column;gap:10px;"></div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+async function submitDebateTurn() {
+  const topic = document.getElementById('debate-topic').value.trim();
+  const argument = document.getElementById('debate-arg').value.trim();
+  const log = document.getElementById('debate-log');
+  const res = await fetch('/api/debate/turn', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ topic, argument }),
+  });
+  const data = await res.json();
+  if (!data.ai_available) {
+    log.innerHTML = `<div class="note-card">${escapeHtml(data.message)}</div>`;
+    return;
+  }
+  log.innerHTML += `
+    <div class="note-card" style="margin:0;">
+      <small>Grammar: ${Number(data.scores.grammar)}/10 · Logic: ${Number(data.scores.logic)}/10 · Vocab: ${Number(data.scores.vocabulary)}/10</small>
+      <p class="tamil-text" style="margin-top:8px;"><strong>AI Counter:</strong> ${escapeHtml(data.ai_counter)}</p>
+    </div>
+  `;
+}
+</script>
+{% endblock %}

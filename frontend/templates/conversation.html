@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}உரையாடல் பயிற்சி | Conversation Simulator{% endblock %}
+{% block header_title %}உரையாடல் பயிற்சி{% endblock %}
+{% block header_subtitle %}Interactive Tamil Scenario Simulator{% endblock %}
+{% block content %}
+<main class="panel" style="padding:24px;">
+  <div style="display:flex;gap:10px;margin-bottom:14px;">
+    <select id="conv-scenario">
+      <option value="school">School (Teacher & Student)</option>
+      <option value="interview">Job Interview</option>
+      <option value="hospital">Hospital</option>
+      <option value="travel">Travel (Auto)</option>
+      <option value="office">Office</option>
+      <option value="family">Family</option>
+    </select>
+    <button type="button" class="primary-btn" onclick="startConv()">Start Scenario</button>
+  </div>
+  <div id="conv-log" style="min-height:220px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+  <div style="display:flex;gap:8px;">
+    <input type="text" id="conv-input" placeholder="Type your Tamil reply..." style="flex:1;">
+    <button type="button" class="primary-btn" onclick="sendReply()">Reply</button>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+let convHistory = [];
+async function startConv() {
+  convHistory = [];
+  const log = document.getElementById('conv-log');
+  log.innerHTML = '';
+  const res = await fetch('/api/conversation/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ scenario: document.getElementById('conv-scenario').value }),
+  });
+  const data = await res.json();
+  const msg = data.ai_available ? data.opening : (data.message || 'AI not configured.');
+  convHistory.push({ role: 'assistant', content: msg });
+  log.innerHTML += `<div class="note-card" style="margin:0;">${escapeHtml(msg)}</div>`;
+}
+async function sendReply() {
+  const input = document.getElementById('conv-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  const log = document.getElementById('conv-log');
+  log.innerHTML += `<div class="note-card" style="margin:0;align-self:flex-end;"><strong>You:</strong> ${escapeHtml(msg)}</div>`;
+  const res = await fetch('/api/conversation/reply', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      scenario: document.getElementById('conv-scenario').value,
+      user_message: msg,
+      history: convHistory,
+    }),
+  });
+  const data = await res.json();
+  if (!data.ai_available) {
+    log.innerHTML += `<div class="note-card" style="margin:0;">${escapeHtml(data.message)}</div>`;
+    return;
+  }
+  convHistory.push({ role: 'user', content: msg }, { role: 'assistant', content: data.ai_reply });
+  log.innerHTML += `<div class="note-card" style="margin:0;">${escapeHtml(data.ai_reply)}<br><small style="color:var(--accent-color);">Grammar Score: ${Number(data.evaluation.score)}/10 — ${escapeHtml(data.evaluation.feedback)}</small></div>`;
+}
+</script>
+{% endblock %}

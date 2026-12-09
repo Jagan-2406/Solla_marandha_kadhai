@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}சேமித்த வாக்கியங்கள் | Saved Sentences{% endblock %}
+{% block header_title %}சேமித்த வாக்கியங்கள்{% endblock %}
+{% block header_subtitle %}Your Saved Tamil Sentences{% endblock %}
+{% block content %}
+<main class="panel" style="padding:24px;">
+  <div id="saved-list">Loading...</div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadSaved() {
+  const res = await fetch('/api/saved');
+  const rows = await res.json();
+  const box = document.getElementById('saved-list');
+  if (!rows.length) {
+    box.innerHTML = '<p style="color:var(--text-secondary);">No saved sentences yet.</p>';
+    return;
+  }
+  box.innerHTML = rows.map(r => `
+    <div class="note-card" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div>
+        <p class="tamil-text" style="font-size:1.1rem;">${escapeHtml(r.sentence)}</p>
+        <small style="color:var(--text-secondary);">${escapeHtml(r.sentence_type)} · ${escapeHtml(r.tense)}</small>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="secondary-btn" onclick="speakTamil('${escapeHtml(r.sentence)}', this)">🔊</button>
+        <button type="button" class="secondary-btn" onclick="deleteSaved(${Number(r.id)})">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function deleteSaved(id) {
+  await fetch(`/api/saved/${id}`, { method: 'DELETE' });
+  loadSaved();
+}
+document.addEventListener('DOMContentLoaded', loadSaved);
+</script>
+{% endblock %}

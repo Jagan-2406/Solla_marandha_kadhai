@@ -1,41 +1,61 @@
-const CACHE_NAME = 'tamil-nlp-v1';
+const CACHE_NAME = 'tamil-nlp-v3';
 const ASSETS_TO_CACHE = [
   '/',
+  '/vocabulary',
+  '/dialogues',
+  '/quiz',
+  '/grammar',
+  '/saved',
+  '/chatbot',
+  '/story',
+  '/conversation',
+  '/pronunciation',
+  '/debate',
+  '/writing',
+  '/literature',
+  '/emotion',
+  '/avatar',
+  '/battle',
+  '/revision',
+  '/profile_dashboard',
+  '/learning_path',
+  '/heatmap',
+  '/daily_goals',
+  '/teacher',
   '/static/css/style.css',
-  '/static/js/main.js'
+  '/static/js/app_common.js',
+  '/static/js/offline_ai.js',
+  '/static/manifest.json'
 ];
 
-// Install Service Worker and cache core static assets
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => {
-        console.log('Opened static assets cache');
-        return cache.addAll(ASSETS_TO_CACHE);
-      })
+      .then(cache => cache.addAll(ASSETS_TO_CACHE))
+      .catch(() => {})
   );
+  self.skipWaiting();
 });
 
-// Cache-first falling back to network strategy
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
 self.addEventListener('fetch', event => {
-  // Do not intercept API requests (like /generate, /save, etc.) or TTS audio files
-  if (event.request.url.includes('/api/') || 
-      event.request.url.includes('/generate') || 
-      event.request.url.includes('/save') ||
-      event.request.url.includes('/chat') ||
-      event.request.url.includes('/variations') ||
-      event.request.url.includes('/tts')) {
+  const url = event.request.url;
+  if (
+    event.request.method !== 'GET' ||
+    url.includes('/api/') ||
+    url.includes('/socket.io/')
+  ) {
     return;
   }
-  
   event.respondWith(
-    caches.match(event.request)
-      .then(response => {
-        // Cache hit - return cached response
-        if (response) {
-          return response;
-        }
-        return fetch(event.request);
-      })
+    caches.match(event.request).then(cached => cached || fetch(event.request))
   );
 });

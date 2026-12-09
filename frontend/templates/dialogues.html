@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}உரையாடல் நூலகம் | Dialogue Library{% endblock %}
+{% block header_title %}உரையாடல் நூலகம்{% endblock %}
+{% block header_subtitle %}Real-World Tamil Dialogues{% endblock %}
+{% block content %}
+<main class="panel" style="padding:24px;">
+  <div style="margin-bottom:16px;">
+    <label for="scenario-filter">Scenario:</label>
+    <select id="scenario-filter" onchange="loadDialogues()">
+      <option value="all">All Scenarios</option>
+      <option value="school">School</option>
+      <option value="college">College</option>
+      <option value="office">Office</option>
+      <option value="interview">Interview</option>
+      <option value="daily_life">Daily Life</option>
+    </select>
+  </div>
+  <div id="dialogue-list" style="display:flex;flex-direction:column;gap:14px;">Loading...</div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadDialogues() {
+  const s = document.getElementById('scenario-filter').value;
+  const res = await fetch(`/api/dialogues?scenario=${encodeURIComponent(s)}`);
+  const rows = await res.json();
+  const box = document.getElementById('dialogue-list');
+  box.innerHTML = rows.map(d => `
+    <div class="note-card" style="margin:0;">
+      <strong>${escapeHtml(d.title)}</strong> <small style="color:var(--text-secondary);">(${escapeHtml(d.scenario)})</small>
+      <p class="tamil-text" style="margin-top:8px;">${escapeHtml(d.speaker_a)}</p>
+      <small style="color:var(--text-secondary);">${escapeHtml(d.english_a)}</small>
+      <p class="tamil-text" style="margin-top:8px;">${escapeHtml(d.speaker_b)}</p>
+      <small style="color:var(--text-secondary);">${escapeHtml(d.english_b)}</small>
+    </div>
+  `).join('');
+}
+document.addEventListener('DOMContentLoaded', loadDialogues);
+</script>
+{% endblock %}

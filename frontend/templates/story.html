@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}கதை உருவாக்கி | AI Tamil Story Generator{% endblock %}
+{% block header_title %}AI கதை உருவாக்கி{% endblock %}
+{% block header_subtitle %}Level-Calibrated Tamil Stories{% endblock %}
+{% block content %}
+<main class="main-grid">
+  <section class="panel" style="padding:24px;">
+    <div class="form-group"><label for="story-age">Age Group</label><select id="story-age"><option value="child">Child</option><option value="teen">Teen</option><option value="adult">Adult</option></select></div>
+    <div class="form-group"><label for="story-skill">Skill Level</label><select id="story-skill"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></div>
+    <div class="form-group"><label for="story-genre">Genre</label><select id="story-genre"><option value="folk tale">Folk Tale</option><option value="moral">Moral</option><option value="adventure">Adventure</option><option value="daily life">Daily Life</option></select></div>
+    <button type="button" class="primary-btn" onclick="generateStory()">Generate Story</button>
+  </section>
+  <section class="panel" style="padding:24px;">
+    <div id="story-notice" class="note-card hidden"></div>
+    <h3 id="story-title" class="tamil-text"></h3>
+    <div id="story-sentences" style="margin-top:12px;"></div>
+    <div id="story-continue-box" class="hidden" style="margin-top:16px;display:flex;gap:8px;">
+      <input type="text" id="story-choice" placeholder="What happens next?" style="flex:1;">
+      <button type="button" class="secondary-btn" onclick="continueStory()">Continue Story</button>
+    </div>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+let storyText = '';
+async function generateStory() {
+  const notice = document.getElementById('story-notice');
+  notice.classList.add('hidden');
+  const res = await fetch('/api/story/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      age: document.getElementById('story-age').value,
+      skill: document.getElementById('story-skill').value,
+      genre: document.getElementById('story-genre').value,
+    }),
+  });
+  const data = await res.json();
+  if (!data.ai_available) {
+    notice.textContent = data.message || 'AI not configured.';
+    notice.classList.remove('hidden');
+    return;
+  }
+  document.getElementById('story-title').textContent = data.title || '';
+  const sentences = data.sentences || [];
+  storyText = sentences.join('\n');
+  document.getElementById('story-sentences').innerHTML = sentences.map(s =>
+    `<p class="tamil-text" style="margin-bottom:8px;">${escapeHtml(s)} <button type="button" class="secondary-btn" style="padding:2px 8px;font-size:0.75rem;" onclick="speakTamil('${escapeHtml(s)}', this)">🔊</button></p>`
+  ).join('');
+  document.getElementById('story-continue-box').classList.remove('hidden');
+}
+async function continueStory() {
+  const res = await fetch('/api/story/continue', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ story_so_far: storyText, choice: document.getElementById('story-choice').value }),
+  });
+  const data = await res.json();
+  if (data.ai_available && data.continuation) {
+    storyText += '\n' + data.continuation;
+    document.getElementById('story-sentences').innerHTML += `<p class="tamil-text" style="margin-top:10px;">${escapeHtml(data.continuation)}</p>`;
+  }
+}
+</script>
+{% endblock %}

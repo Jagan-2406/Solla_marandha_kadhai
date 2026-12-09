@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}நேரடி போட்டி | Multiplayer Quiz Battle{% endblock %}
+{% block header_title %}நேரடி தமிழ் போட்டி{% endblock %}
+{% block header_subtitle %}Real-Time SocketIO Multiplayer Quiz Battle{% endblock %}
+{% block content %}
+<main class="main-grid">
+  <section class="panel" style="padding:24px;">
+    <div class="form-group">
+      <label for="battle-user">Player Name</label>
+      <input type="text" id="battle-user" value="{{ current_user.username if current_user else 'Player1' }}">
+    </div>
+    <div class="form-group">
+      <label for="battle-room">Room Code (leave blank to host)</label>
+      <input type="text" id="battle-room" placeholder="6-digit room code">
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button type="button" class="primary-btn" onclick="joinBattle()">Join / Host Room</button>
+      <button type="button" class="secondary-btn hidden" id="start-round-btn" onclick="startRound()">Start Round</button>
+    </div>
+    <div id="room-info" class="note-card hidden" style="margin-top:14px;"></div>
+    <div id="battle-question-box" class="note-card hidden" style="margin-top:14px;"></div>
+  </section>
+
+  <section class="panel" style="padding:24px;">
+    <h3>Live Leaderboard</h3>
+    <div id="battle-players" style="margin-top:12px;">Join a room to see live scores.</div>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+let socket = null;
+let activeRoom = '';
+let activeUser = '';
+
+function renderPlayers(players) {
+  document.getElementById('battle-players').innerHTML = (players || []).map((p, i) => `
+    <div class="note-card" style="margin-bottom:8px;display:flex;justify-content:space-between;">
+      <span>#${i + 1} ${escapeHtml(p.username)}</span>
+      <strong>${Number(p.score)} pts</strong>
+    </div>
+  `).join('');
+}
+
+async function joinBattle() {
+  activeUser = document.getElementById('battle-user').value.trim() || 'Player';
+  const code = document.getElementById('battle-room').value.trim();
+  const res = await fetch('/api/battle/join', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: activeUser, room_code: code }),
+  });
+  const data = await res.json();
+  if (!res.ok) { alert(data.error || 'Could not join room'); return; }
+
+  activeRoom = data.room_code;
+  document.getElementById('battle-room').value = activeRoom;
+  const info = document.getElementById('room-info');
+  info.classList.remove('hidden');
+  info.textContent = `Room Code: ${activeRoom} | Joined as ${activeUser}`;
+  document.getElementById('start-round-btn').classList.remove('hidden');
+
+  if (typeof io !== 'undefined') {
+    socket = io();
+    socket.on('player_joined', (d) => renderPlayers(d.players));
+    socket.on('battle_question', (q) => showQuestion(q));
+    socket.on('answer_result', (d) => renderPlayers(d.leaderboard));
+    socket.emit('join_battle', { room_code: activeRoom, username: activeUser });
+  }
+  const st = await (await fetch(`/api/battle/status?room_code=${encodeURIComponent(activeRoom)}`)).json();
+  renderPlayers(st.players);
+}
+
+function startRound() {
+  if (socket) {
+    socket.emit('start_battle', { room_code: activeRoom });
+  }
+}
+
+function showQuestion(q) {
+  const letters = ['A', 'B', 'C', 'D'];
+  const box = document.getElementById('battle-question-box');
+  box.classList.remove('hidden');
+  box.innerHTML = `<p><strong>${escapeHtml(q.question)}</strong></p>` +
+    q.options.map((opt, idx) => `<button type="button" class="secondary-btn" style="margin:6px 6px 0 0;" onclick="submitBattleAnswer('${letters[idx]}')">${letters[idx]}. ${escapeHtml(opt)}</button>`).join('');
+}
+
+function submitBattleAnswer(ans) {
+  if (socket) {
+    socket.emit('submit_answer', { room_code: activeRoom, username: activeUser, answer: ans });
+  }
+}
+</script>
+{% endblock %}

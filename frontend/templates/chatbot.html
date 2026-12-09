@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}அம்மா AI ஆசிரியர் | Tamil AI Tutor{% endblock %}
+{% block header_title %}அம்மா AI ஆசிரியர்{% endblock %}
+{% block header_subtitle %}Ask Amma Anything About Tamil{% endblock %}
+{% block content %}
+<main class="panel" style="padding:24px;">
+  <div id="chat-log" style="min-height:240px;max-height:400px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:14px;padding:12px;border:1px solid var(--panel-border);border-radius:12px;background:var(--input-bg);">
+    <div class="note-card" style="margin:0;"><strong>Amma:</strong> வணக்கம்! Ask me anything about Tamil grammar, vocabulary, or sentences.</div>
+  </div>
+  <div style="display:flex;gap:10px;">
+    <input type="text" id="chat-input" placeholder="Ask a question..." style="flex:1;" onkeydown="if(event.key==='Enter')sendChat()">
+    <button type="button" class="primary-btn" onclick="sendChat()">Send</button>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  const log = document.getElementById('chat-log');
+  log.innerHTML += `<div class="note-card" style="margin:0;align-self:flex-end;"><strong>You:</strong> ${escapeHtml(msg)}</div>`;
+  const res = await fetch('/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: msg }),
+  });
+  const data = await res.json();
+  const reply = data.ai_available ? data.reply : (data.message || 'AI not configured.');
+  log.innerHTML += `<div class="note-card" style="margin:0;"><strong>Amma:</strong> ${escapeHtml(reply)}</div>`;
+  log.scrollTop = log.scrollHeight;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}எழுத்து உதவியாளர் | Tamil Writing Assistant{% endblock %}
+{% block header_title %}எழுத்து உதவியாளர்{% endblock %}
+{% block header_subtitle %}5-Dimension Tamil Writing Feedback{% endblock %}
+{% block content %}
+<main class="panel" style="padding:24px;">
+  <label for="writing-text">Write a Tamil paragraph:</label>
+  <textarea id="writing-text" rows="5" class="tamil-text" style="width:100%;margin-top:8px;" placeholder="நான் நேற்று பள்ளிக்குச் சென்றேன்..."></textarea>
+  <button type="button" class="primary-btn" style="margin-top:12px;" onclick="analyseWriting()">Analyse Writing</button>
+  <div id="writing-out" class="note-card hidden" style="margin-top:16px;"></div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+async function analyseWriting() {
+  const text = document.getElementById('writing-text').value.trim();
+  const out = document.getElementById('writing-out');
+  out.classList.remove('hidden');
+  out.textContent = 'Analysing...';
+  const res = await fetch('/api/writing/analyse', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  const data = await res.json();
+  if (!data.ai_available) {
+    out.textContent = data.message || 'AI not configured.';
+    return;
+  }
+  out.innerHTML = `
+    <strong>Overall Score: ${Number(data.overall_score)}/10</strong>
+    <p style="margin-top:8px;"><strong>Grammar (${Number(data.grammar.score)}/10):</strong> ${escapeHtml(data.grammar.explanation || '')}</p>
+    <p style="margin-top:8px;"><strong>Improved Version:</strong> <span class="tamil-text">${escapeHtml(data.improved_version)}</span></p>
+  `;
+}
+</script>
+{% endblock %}

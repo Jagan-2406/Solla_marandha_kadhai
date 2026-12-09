@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}திருப்புதல் | SM-2 Spaced Repetition{% endblock %}
+{% block header_title %}இடைவெளி திருப்புதல்{% endblock %}
+{% block header_subtitle %}Mistake Memory (SM-2 Spaced Repetition){% endblock %}
+{% block content %}
+<main class="panel" style="padding:24px;text-align:center;">
+  <div id="rev-empty" class="hidden"><p>No mistake cards due right now! Great job.</p></div>
+  <div id="rev-card" class="note-card hidden" style="max-width:520px;margin:20px auto;padding:24px;">
+    <h3 class="tamil-text" id="rev-key"></h3>
+    <p style="margin:10px 0;color:#ef4444;">Your answer: <span id="rev-wrong"></span></p>
+    <p style="margin:10px 0;color:#10b981;">Correct: <strong id="rev-correct"></strong></p>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;">
+      <button type="button" class="secondary-btn" onclick="submitReview(1)">Again (1)</button>
+      <button type="button" class="secondary-btn" onclick="submitReview(3)">Good (3)</button>
+      <button type="button" class="primary-btn" onclick="submitReview(5)">Easy (5)</button>
+    </div>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+let dueCards = [];
+let currentIdx = 0;
+
+async function loadDue() {
+  const res = await fetch('/api/memory/due');
+  dueCards = await res.json();
+  currentIdx = 0;
+  showCard();
+}
+
+function showCard() {
+  if (currentIdx >= dueCards.length) {
+    document.getElementById('rev-card').classList.add('hidden');
+    document.getElementById('rev-empty').classList.remove('hidden');
+    return;
+  }
+  const c = dueCards[currentIdx];
+  document.getElementById('rev-empty').classList.add('hidden');
+  document.getElementById('rev-card').classList.remove('hidden');
+  document.getElementById('rev-key').textContent = c.item_key;
+  document.getElementById('rev-wrong').textContent = c.wrong_answer || '-';
+  document.getElementById('rev-correct').textContent = c.correct_answer || '-';
+}
+
+async function submitReview(quality) {
+  const c = dueCards[currentIdx];
+  await fetch('/api/memory/review', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: c.id, quality }),
+  });
+  currentIdx++;
+  showCard();
+}
+document.addEventListener('DOMContentLoaded', loadDue);
+</script>
+{% endblock %}

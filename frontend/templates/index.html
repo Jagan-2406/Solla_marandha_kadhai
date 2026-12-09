@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}சொல்ல மறந்த கதை | Tamil Sentence Generator{% endblock %}
+{% block content %}
+<main class="main-grid">
+  <section class="panel input-panel">
+    <div class="panel-header">
+      <h2>உள்ளீடு <span class="sub-heading">(Inputs)</span></h2>
+      <span class="status-indicator" id="status-badge">Ready</span>
+    </div>
+
+    <div class="form-group" style="margin-top: 14px;">
+      <label for="noun">பெயர்ச்சொல் (Noun)</label>
+      <input type="text" id="noun" value="பால்" placeholder="e.g., பால், சோறு, புத்தகம்">
+    </div>
+
+    <div class="form-group">
+      <label for="verb">வினைச்சொல் (Verb Root)</label>
+      <input type="text" id="verb" value="குடி" placeholder="e.g., குடி, படி, பார், சாப்பிடு, எழுது, போ, வா">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="tense">காலம் (Tense)</label>
+        <select id="tense">
+          <option value="present" selected>நிகழ்காலம் (Present)</option>
+          <option value="past">இறந்தகாலம் (Past)</option>
+          <option value="future">எதிர்காலம் (Future)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="gender">பால் / இடம் (Person / Gender)</label>
+        <select id="gender">
+          <option value="first" selected>நான் (First Person - I)</option>
+          <option value="male">அவன் (Masculine - He)</option>
+          <option value="female">அவள் (Feminine - She)</option>
+          <option value="neutral">அது (Neutral - It)</option>
+          <option value="plural">அவர்கள் (Plural - They)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="sentence_type">வாக்கிய வகை (Sentence Type)</label>
+      <select id="sentence_type">
+        <option value="statement" selected>சாதாரண வாக்கியம் (Statement)</option>
+        <option value="question">கேள்வி வாக்கியம் (Question)</option>
+        <option value="dialogue">உரையாடல் (Dialogue)</option>
+      </select>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+      <button type="button" class="primary-btn" id="generate-btn" onclick="generateSentence()">வாக்கியம் உருவாக்கு (Generate)</button>
+      <button type="button" class="secondary-btn" onclick="startVoiceFill()">🎤 Voice Fill</button>
+    </div>
+
+    <div class="daily-word-card" style="margin-top:20px;padding:14px;border-radius:12px;border:1px solid var(--panel-border);background:var(--input-bg);">
+      <h4 style="margin-bottom:8px;color:var(--accent-color);">இன்றைய சொல் (Daily Word)</h4>
+      <div id="daily-word-box">Loading...</div>
+    </div>
+  </section>
+
+  <section class="panel output-panel">
+    <div class="panel-header">
+      <h2>வெளியீடு <span class="sub-heading">(Generated Tamil)</span></h2>
+    </div>
+    <div id="ai-notice" class="note-card hidden" style="margin-bottom:12px;border-left-color:#f59e0b;"></div>
+    <div class="result-container" id="result-box" style="padding:24px;min-height:180px;">
+      <p style="color:var(--text-secondary);">Click Generate to build a grammatically verified Tamil sentence.</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+      <button type="button" class="secondary-btn" id="listen-btn" onclick="speakCurrent()" disabled>🔊 கேள் (Listen)</button>
+      <button type="button" class="secondary-btn" id="save-btn" onclick="saveCurrent()" disabled>💾 சேமி (Save)</button>
+      <button type="button" class="secondary-btn" id="var-btn" onclick="getVariations()" disabled>✨ AI Variations</button>
+    </div>
+    <div id="variations-box" class="note-card hidden" style="margin-top:14px;white-space:pre-line;"></div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let lastOutputText = '';
+
+async function loadDailyWord() {
+  const box = document.getElementById('daily-word-box');
+  try {
+    const res = await fetch('/api/daily_word');
+    const w = await res.json();
+    if (!w.tamil_word) {
+      box.textContent = 'No words available.';
+      return;
+    }
+    box.innerHTML = `<strong class="tamil-text">${escapeHtml(w.tamil_word)}</strong> — ${escapeHtml(w.english_meaning)} <small style="color:var(--text-secondary);">(${escapeHtml(w.category)})</small>`;
+  } catch {
+    box.textContent = 'Daily word unavailable offline.';
+  }
+}
+
+async function generateSentence() {
+  const noun = document.getElementById('noun').value.trim();
+  const verb = document.getElementById('verb').value.trim();
+  const tense = document.getElementById('tense').value;
+  const gender = document.getElementById('gender').value;
+  const sentence_type = document.getElementById('sentence_type').value;
+  const box = document.getElementById('result-box');
+  const status = document.getElementById('status-badge');
+
+  status.textContent = 'Generating...';
+  try {
+    const res = await fetch('/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ noun, verb, tense, gender, sentence_type }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      box.innerHTML = `<p style="color:#ef4444;">${escapeHtml(data.error || 'Generation failed')}</p>`;
+      status.textContent = 'Error';
+      return;
+    }
+    if (data.type === 'dialogue' && Array.isArray(data.output)) {
+      lastOutputText = data.output.map(d => `${d.speaker}: ${d.line}`).join('\n');
+      box.innerHTML = data.output.map(d => `<p class="tamil-text" style="font-size:1.2rem;margin-bottom:8px;"><strong>${escapeHtml(d.speaker)}:</strong> ${escapeHtml(d.line)}</p>`).join('');
+    } else {
+      lastOutputText = data.output;
+      box.innerHTML = `<p class="tamil-text" style="font-size:1.5rem;font-weight:600;">${escapeHtml(data.output)}</p>`;
+    }
+    document.getElementById('listen-btn').disabled = false;
+    document.getElementById('save-btn').disabled = false;
+    document.getElementById('var-btn').disabled = false;
+    status.textContent = 'Success';
+  } catch (e) {
+    box.innerHTML = `<p style="color:#ef4444;">Network error: ${escapeHtml(e.message)}</p>`;
+    status.textContent = 'Offline';
+  }
+}
+
+function speakCurrent() {
+  speakTamil(lastOutputText, document.getElementById('listen-btn'));
+}
+
+async function saveCurrent() {
+  if (!lastOutputText) return;
+  const sentence_type = document.getElementById('sentence_type').value;
+  const tense = document.getElementById('tense').value;
+  if (!navigator.onLine && window.OfflineTamilAI) {
+    await window.OfflineTamilAI.queueOfflineAction('save_sentence', { sentence: lastOutputText, sentence_type, tense });
+    alert('Saved offline! Will sync automatically when back online.');
+    return;
+  }
+  const res = await fetch('/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sentence: lastOutputText, sentence_type, tense }),
+  });
+  if (res.ok) alert('Sentence saved!');
+}
+
+async function getVariations() {
+  if (!lastOutputText) return;
+  const box = document.getElementById('variations-box');
+  box.classList.remove('hidden');
+  box.textContent = 'Loading variations...';
+  const res = await fetch('/variations', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sentence: lastOutputText }),
+  });
+  const data = await res.json();
+  if (!data.ai_available) {
+    box.textContent = data.message || 'AI not configured.';
+    return;
+  }
+  box.textContent = data.variations;
+}
+
+function startVoiceFill() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    alert('Speech Recognition requires a supported browser (Chrome/Edge).');
+    return;
+  }
+  const rec = new SR();
+  rec.lang = 'ta-IN';
+  rec.onresult = (e) => {
+    const spoken = e.results[0][0].transcript.trim().split(/\s+/);
+    if (spoken[0]) document.getElementById('noun').value = spoken[0];
+    if (spoken[1]) document.getElementById('verb').value = spoken[1];
+  };
+  rec.onerror = () => alert('Microphone permission denied or unavailable.');
+  rec.start();
+}
+
+document.addEventListener('DOMContentLoaded', loadDailyWord);
+</script>
+{% endblock %}

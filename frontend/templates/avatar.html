@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}ஆசிரியர் அவதார் | AI Speaking Avatar{% endblock %}
+{% block header_title %}ஆசிரியர் அம்மா அவதார்{% endblock %}
+{% block header_subtitle %}Animated Lip-Sync Tamil Teacher Avatar{% endblock %}
+{% block content %}
+<main class="main-grid">
+  <section class="panel" style="padding:24px;">
+    <label for="avatar-text">Tamil Sentence to Speak</label>
+    <textarea id="avatar-text" rows="4" class="tamil-text" style="width:100%;margin-top:8px;">வணக்கம்! இன்று நாம் தமிழ் கற்போம்.</textarea>
+    <button type="button" class="primary-btn" style="margin-top:12px;" onclick="speakAvatar()">🔊 Speak with Avatar</button>
+  </section>
+  <section class="panel" style="padding:24px;text-align:center;">
+    <svg id="avatar-face" viewBox="0 0 200 240" width="200" height="220">
+      <ellipse cx="100" cy="105" rx="86" ry="94" fill="#1e1b2e"/>
+      <ellipse cx="100" cy="120" rx="74" ry="86" fill="#FDBCB4"/>
+      <circle cx="100" cy="78" r="5" fill="#dc2626"/>
+      <ellipse cx="73" cy="106" rx="8" ry="10" fill="#1e1b2e"/>
+      <ellipse cx="127" cy="106" rx="8" ry="10" fill="#1e1b2e"/>
+      <path id="avatar-mouth" d="M 76 155 Q 100 165 124 155" stroke="#881337" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M 35 202 Q 100 228 165 202 L 175 240 L 25 240 Z" fill="#0d9488"/>
+    </svg>
+    <div style="font-weight:600;color:var(--accent-color);">ஆசிரியர் அம்மா 🌺</div>
+    <p id="avatar-status" style="color:var(--text-secondary);margin-top:6px;">Ready</p>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+let mouthTimer = null;
+function setMouthTalking(talking) {
+  const mouth = document.getElementById('avatar-mouth');
+  if (mouthTimer) { clearInterval(mouthTimer); mouthTimer = null; }
+  if (!talking) {
+    mouth.setAttribute('d', 'M 76 155 Q 100 165 124 155');
+    mouth.setAttribute('fill', 'none');
+    return;
+  }
+  mouthTimer = setInterval(() => {
+    const open = Math.random() > 0.45;
+    mouth.setAttribute('d', open ? 'M 76 155 Q 100 180 124 155 Q 100 158 76 155' : 'M 76 155 Q 100 165 124 155');
+    mouth.setAttribute('fill', open ? '#9f1239' : 'none');
+  }, 120);
+}
+async function speakAvatar() {
+  const text = document.getElementById('avatar-text').value.trim();
+  const status = document.getElementById('avatar-status');
+  if (!text) return;
+  status.textContent = 'Synthesizing...';
+  try {
+    const res = await fetch('/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+    if (!res.ok) throw new Error('TTS unavailable');
+    const audio = new Audio(URL.createObjectURL(await res.blob()));
+    audio.onplay = () => { status.textContent = 'Speaking...'; setMouthTalking(true); };
+    audio.onended = () => { status.textContent = 'Ready'; setMouthTalking(false); };
+    await audio.play();
+  } catch {
+    status.textContent = 'Offline Lip-Sync Preview';
+    setMouthTalking(true);
+    setTimeout(() => { setMouthTalking(false); status.textContent = 'Ready'; }, 2500);
+  }
+}
+</script>
+{% endblock %}

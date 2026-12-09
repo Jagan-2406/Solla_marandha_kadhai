@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}தமிழ் வினாடி வினா | Tamil Quiz{% endblock %}
+{% block header_title %}தமிழ் வினாடி வினா{% endblock %}
+{% block header_subtitle %}Interactive Tamil Quiz Engine{% endblock %}
+{% block content %}
+<main class="panel" style="padding:24px;">
+  <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;">
+    <select id="quiz-type">
+      <option value="vocab">Vocabulary Quiz</option>
+      <option value="grammar">Grammar Quiz</option>
+    </select>
+    <button type="button" class="primary-btn" onclick="startQuiz()">Start Quiz</button>
+  </div>
+  <div id="quiz-notice" class="note-card hidden" style="margin-bottom:12px;"></div>
+  <div id="quiz-container"></div>
+  <button type="button" id="submit-quiz-btn" class="primary-btn hidden" onclick="submitQuiz()" style="margin-top:16px;">Submit Answers</button>
+  <div id="quiz-result" class="note-card hidden" style="margin-top:16px;"></div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+let currentQuiz = [];
+
+async function startQuiz() {
+  const qtype = document.getElementById('quiz-type').value;
+  const notice = document.getElementById('quiz-notice');
+  notice.classList.add('hidden');
+  document.getElementById('quiz-result').classList.add('hidden');
+
+  const res = await fetch('/generate_quiz', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: qtype }),
+  });
+  const data = await res.json();
+  if (!data.ai_available && data.message) {
+    notice.textContent = data.message;
+    notice.classList.remove('hidden');
+  }
+  currentQuiz = data.quiz || [];
+  const box = document.getElementById('quiz-container');
+  const letters = ['A', 'B', 'C', 'D'];
+  box.innerHTML = currentQuiz.map((q, idx) => `
+    <div class="note-card" style="margin-bottom:12px;">
+      <p><strong>Q${idx + 1}:</strong> ${escapeHtml(q.question)}</p>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+        ${q.options.map((opt, oi) => `
+          <label style="cursor:pointer;">
+            <input type="radio" name="q_${idx}" value="${letters[oi]}"> ${letters[oi]}. ${escapeHtml(opt)}
+          </label>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('submit-quiz-btn').classList.remove('hidden');
+}
+
+async function submitQuiz() {
+  let score = 0;
+  const wrongItems = [];
+  currentQuiz.forEach((q, idx) => {
+    const sel = document.querySelector(`input[name="q_${idx}"]:checked`);
+    const ans = sel ? sel.value : '';
+    if (ans === q.answer) {
+      score++;
+    } else {
+      wrongItems.push({
+        question: q.question,
+        concept: q.concept || document.getElementById('quiz-type').value,
+        wrong_answer: ans || 'unanswered',
+        correct_answer: q.answer,
+      });
+    }
+  });
+
+  const res = await fetch('/api/submit_quiz', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      quiz_type: document.getElementById('quiz-type').value,
+      score,
+      total: currentQuiz.length,
+      wrong_items: wrongItems,
+    }),
+  });
+  const data = await res.json();
+  const out = document.getElementById('quiz-result');
+  out.classList.remove('hidden');
+  out.textContent = `Score: ${score}/${currentQuiz.length} (+${data.points_awarded || 0} XP). Wrong answers automatically added to Revision memory!`;
+}
+</script>
+{% endblock %}

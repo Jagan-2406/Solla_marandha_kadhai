@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}கற்றல் வரைபடம் | 365-Day Heatmap{% endblock %}
+{% block header_title %}கற்றல் வரைபடம்{% endblock %}
+{% block header_subtitle %}365-Day Learning Activity Heatmap{% endblock %}
+{% block content %}
+<main class="panel" style="padding:24px;">
+  <h2>365-Day Activity Heatmap</h2>
+  <p id="hm-summary" style="color:var(--text-secondary);margin:8px 0 16px;"></p>
+  <div id="hm-grid" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadHeatmap() {
+  const res = await fetch('/api/heatmap');
+  const data = await res.json();
+  const days = data.days || [];
+  document.getElementById('hm-summary').textContent = `Showing ${days.length} days of activity`;
+  const colors = ['rgba(255,255,255,0.06)', 'rgba(13,148,136,0.25)', 'rgba(13,148,136,0.5)', 'rgba(13,148,136,0.75)', '#0d9488'];
+  document.getElementById('hm-grid').innerHTML = days.map(d => {
+    const c = colors[Math.min(4, Math.max(0, Number(d.intensity || 0)))];
+    return `<div title="${escapeHtml(d.date)}: ${Number(d.xp)} XP" style="width:12px;height:12px;border-radius:2px;background:${c};"></div>`;
+  }).join('');
+}
+document.addEventListener('DOMContentLoaded', loadHeatmap);
+</script>
+{% endblock %}
